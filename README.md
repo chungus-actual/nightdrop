@@ -5,7 +5,7 @@
 **A music visualizer and screensaver for Android TV.**
 
 Every frame is the last one, warped a little by the music, faded, and drawn over: the feedback loop
-MilkDrop made famous, written from scratch for a TV. Thirty-one presets, colours pulled from the album
+MilkDrop made famous, written from scratch for a TV. Fifty-one presets, colours pulled from the album
 art, a new scene with every song, and a screensaver that knows whether the room is listening.
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
@@ -13,7 +13,7 @@ art, a new scene with every song, and a screensaver that knows whether the room 
 ![OpenGL ES 3](https://img.shields.io/badge/OpenGL%20ES-3.0-5586A4)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-lightgrey)
 
-<img src="docs/img/tour.webp" width="800" alt="Nightdrop cycling through Tunnel, Horizon, Petals, Warp, Shards and Ripple" />
+<img src="docs/img/tour.webp" width="800" alt="Nightdrop cycling through City, Weenies, Singularity, Jelly, Critters and Pendulum" />
 
 <sub>Rendered offline with <code>tools/preview.py</code>: a made-up cover, synthetic music at 124 BPM.</sub>
 
@@ -36,7 +36,7 @@ and <code>examples/feed_server.py</code> serving <code>examples/items.json</code
 ## Contents
 
 [On the TV](#on-the-tv) · [Features](#features) · [The presets](#the-presets) · [How it works](#how-it-works) ·
-[Install](#install) · [Configure](#configure) · [The feed](#the-feed) · [Reels](#reels) · [Build](#build) ·
+[Install](#install) · [Configure](#configure) · [Watch a page](#watch-a-page) · [The feed](#the-feed) · [Reels](#reels) · [Build](#build) ·
 [Writing a preset](#writing-a-preset) · [Troubleshooting](#troubleshooting) · [License](#license)
 
 ## Features
@@ -44,11 +44,12 @@ and <code>examples/feed_server.py</code> serving <code>examples/items.json</code
 | | |
 |---|---|
 | **Hears anything** | Taps the device's mixed audio output, so Spotify, YouTube Music, Plex or a radio app all drive it with no support from the playing app |
-| **Thirty-one presets** | Tunnels and a wormhole, a synthwave horizon, nebulae, kaleidoscopes and a mandala, aurora, neon rain, fire, fireworks, a plasma globe, a lava lamp, a spinning record, a ringed planet, a Julia set, an oscilloscope, a radar sweep, stained glass and more |
-| **Colours from the cover** | Three colours pulled from the album art, weighted by saturation and lifted to glow on black; seven presets draw the cover itself |
+| **Fifty-one presets** | Tunnels and a wormhole, a synthwave horizon, nebulae, kaleidoscopes and a mandala, aurora, neon rain, fire, fireworks, a plasma globe, a lava lamp, a spinning record, a ringed planet, a Julia set, an oscilloscope, a radar sweep, stained glass, a black hole, a neon city, a disco ball, a koi pond, a cassette, a thunderstorm, tumbling hot dogs and more |
+| **Colours from the cover** | Three colours pulled from the album art, weighted by saturation and lifted to glow on black; fourteen presets draw the cover itself |
 | **Scene per song** | A new preset with every track; a long DJ mix moves on by itself. Left/Right or the remote's skip keys step by hand |
 | **A screensaver with two moods** | Visuals while music plays; your own looping videos when it stops. Over either, a plate with the time, date, weather and a few headlines, drifting corner to corner so an OLED never holds it |
 | **Pop facts** | Glass cards with facts about the song float over the visuals, the label and rim tinted from the cover |
+| **A page to watch** | An optional second tile that shows one web page from your network full screen, driven by the remote |
 | **Your data, your server** | One optional HTTP feed for the plate and the facts. The included example serves your own items, Open-Meteo weather and Wikipedia facts with no keys |
 | **Small** | Kotlin, the Android SDK and OpenGL ES 3. No libraries, no analytics, no network unless you name a feed |
 
@@ -66,7 +67,13 @@ and <code>examples/feed_server.py</code> serving <code>examples/items.json</code
 | <img src="docs/img/presets/planet.jpg" width="260" /><br>**Planet**<br><sub>the cover on a turning globe, its rings lit by the spectrum</sub> | <img src="docs/img/presets/flame.jpg" width="260" /><br>**Flame**<br><sub>fire fed by the spectrum, cooling through the cover's colours</sub> | <img src="docs/img/presets/moire.jpg" width="260" /><br>**Moire**<br><sub>two sets of fine rings; where they cross, the interference glows</sub> |
 | <img src="docs/img/presets/glitch.jpg" width="260" /><br>**Glitch**<br><sub>the cover in slipping strips, its colour channels pulled apart</sub> | <img src="docs/img/presets/helix.jpg" width="260" /><br>**Helix**<br><sub>a double helix turning, its rungs lit by the spectrum</sub> | <img src="docs/img/presets/mandala.jpg" width="260" /><br>**Mandala**<br><sub>the last frame folded eight ways; the waveform feeds it</sub> |
 | <img src="docs/img/presets/radar.jpg" width="260" /><br>**Radar**<br><sub>a sweep that plots the spectrum round the scope</sub> | <img src="docs/img/presets/silk.jpg" width="260" /><br>**Silk**<br><sub>the waveform as two threads streaming into ribbons</sub> | <img src="docs/img/presets/prism.jpg" width="260" /><br>**Prism**<br><sub>a triangle struck on the beat; its colours fan apart</sub> |
-| <img src="docs/img/presets/julia.jpg" width="260" /><br>**Julia**<br><sub>a Julia set riding the rim of the Mandelbrot set</sub> |  |  |
+| <img src="docs/img/presets/julia.jpg" width="260" /><br>**Julia**<br><sub>a Julia set riding the rim of the Mandelbrot set</sub> | <img src="docs/img/presets/city.jpg" width="260" /><br>**City**<br><sub>a night flight over downtown; each tower's height and windows are its band</sub> | <img src="docs/img/presets/disco.jpg" width="260" /><br>**Disco**<br><sub>a mirror ball tiled with the cover, its spots turning round the room</sub> |
+| <img src="docs/img/presets/weenies.jpg" width="260" /><br>**Weenies**<br><sub>hot dogs tumbling through space, the waveform in mustard</sub> | <img src="docs/img/presets/bounce.jpg" width="260" /><br>**Bounce**<br><sub>the cover drifts, turns at the edges, and one day hits the corner</sub> | <img src="docs/img/presets/eclipse.jpg" width="260" /><br>**Eclipse**<br><sub>totality; the corona reaches as far as each band is loud</sub> |
+| <img src="docs/img/presets/galaxy.jpg" width="260" /><br>**Galaxy**<br><sub>a spiral whose arms shine band by band from the core out</sub> | <img src="docs/img/presets/singularity.jpg" width="260" /><br>**Singularity**<br><sub>a black hole that bends the light round it; the spectrum is the glowing gas</sub> | <img src="docs/img/presets/storm.jpg" width="260" /><br>**Storm**<br><sub>a thunderhead lit from inside by the beat, and the odd bolt</sub> |
+| <img src="docs/img/presets/tide.jpg" width="260" /><br>**Tide**<br><sub>the cover as a moon, its road breaking up on the swell</sub> | <img src="docs/img/presets/jelly.jpg" width="260" /><br>**Jelly**<br><sub>jellyfish, each bell squeezing with its own band</sub> | <img src="docs/img/presets/koi.jpg" width="260" /><br>**Koi**<br><sub>a pond from above, five fish in the cover's colours</sub> |
+| <img src="docs/img/presets/snow.jpg" width="260" /><br>**Snow**<br><sub>six-armed flakes, no two alike; the drift is the spectrum</sub> | <img src="docs/img/presets/critters.jpg" width="260" /><br>**Critters**<br><sub>pixel creatures nobody drew, a new family every 16 s</sub> | <img src="docs/img/presets/eyes.jpg" width="260" /><br>**Eyes**<br><sub>a wall of them, all watching the same thing go by</sub> |
+| <img src="docs/img/presets/clockwork.jpg" width="260" /><br>**Clockwork**<br><sub>a train of wheels in mesh, the cover on the big one</sub> | <img src="docs/img/presets/pendulum.jpg" width="260" /><br>**Pendulum**<br><sub>25 weights that drift from a line into waves and back each minute</sub> | <img src="docs/img/presets/tape.jpg" width="260" /><br>**Tape**<br><sub>a cassette with the cover on its label, winding as it plays</sub> |
+| <img src="docs/img/presets/life.jpg" width="260" /><br>**Life**<br><sub>Conway's Game of Life, seeded by the beat</sub> | <img src="docs/img/presets/coral.jpg" width="260" /><br>**Coral**<br><sub>a reef pattern that grows itself, turning as it goes</sub> | <img src="docs/img/presets/circuit.jpg" width="260" /><br>**Circuit**<br><sub>a board carrying the spectrum; the cover is the chip</sub> |
 
 ## How it works
 
@@ -151,8 +158,31 @@ adb push ca.pem         /sdcard/Android/data/io.github.chungus_actual.nightdrop/
 | `plateItems` | `3` | feed items on the plate (0 to 6) |
 | `driftSeconds` | `150` | how often the plate moves to another corner |
 | `cycleMinutes` | `6` | a track longer than this (a DJ mix) changes preset by itself |
+| `watch` | `""` | a web page to show full screen from its own tile ([Watch a page](#watch-a-page)); `""` = none |
+| `watchMinutes` | `30` | how long that page holds the screen on after the last key press; `0` = never |
 
 Changes apply the next time the app or the screensaver starts.
+
+## Watch a page
+
+A second launcher tile that opens one web page from your network full screen: a 3D printer's
+camera page, a dashboard, anything worth a look from the couch. It is left out of a stock build;
+build with `-PwatchLabel=<name>` to get the tile, and name the page in `watch`.
+
+| On the remote | The page gets |
+|---|---|
+| Arrows, OK | `ArrowLeft` `ArrowRight` `ArrowUp` `ArrowDown` and `Enter` key events |
+| Play/pause, fast forward, rewind, next, previous | `keydown` events named `MediaPlayPause`, `MediaFastForward`, `MediaRewind`, `MediaTrackNext`, `MediaTrackPrevious` |
+| Back | back through the page's own history, then out |
+
+| Behaviour | |
+|---|---|
+| Telling it is a TV | the user agent ends `Nightdrop/<version> TV` |
+| Music already playing on the box | left alone: the transport keys go to that player, and the page gets a `nightdrop:media` event on `window` with `detail` `{playing, title, artist, album, art}` (`art` a small JPEG as a `data:` address) so it can name the song and keep its own sound off. Needs the same notification access as the track card |
+| As the screensaver | while the feed's `/ambient` says `"watch": true`, the screensaver shows this page instead of its visuals and reels; the user agent then ends `TV Dream` |
+| Staying put | links off the page's own site are not followed |
+| The screen | held on for `watchMinutes` after the last key press, then the screensaver may start |
+| Leaving | the page is unloaded, so its video and sound stop; coming back loads it fresh |
 
 ## The feed
 
@@ -221,6 +251,8 @@ JDK 17 and the Android SDK (platform 34). The Gradle wrapper fetches the rest.
 |---|---|
 | `-PappId=<id>` | another package id, to install beside a release build |
 | `-Pbake=<dir>` | build a folder's `nightdrop.json` (and the CA file it names) in as the default config; one pushed to the device still wins |
+| `-PwatchLabel=<name>` | add the [watch page](#watch-a-page) tile to the launcher under this name |
+| `-PwatchBanner=<drawable>`, `-PextraRes=<dir>` | that tile's banner, and a resource folder to find your own in (320 x 180 px in `drawable-xhdpi`) |
 | `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | sign the release with your key |
 
 ## Writing a preset
@@ -239,7 +271,8 @@ Each is `COMMON` plus a `main()` that writes `o`:
 | `decay(c, k)`, `decaySlow(c, k)` | fade the last frame by `k` and still reach black: in an 8-bit buffer a dim pixel times 0.98 rounds back to itself, so a plain multiply leaves a grey haze. The slow one dithers half a step a frame |
 
 The feedback buffer's alpha channel is never shown, so a preset can keep its own state there. Flame
-keeps its heat in it, as `1 - heat`, so a switch to it starts cold (every other preset writes 1).
+keeps its heat in it, as `1 - heat`, so a switch to it starts cold; Life keeps its board there and Coral its growth. Every other
+preset writes 1.
 
 Add it to `NAMES` and `PRESETS`, then render it on your desktop before you sideload anything:
 
@@ -256,7 +289,8 @@ audio arrives as a 64x2 texture.
 
 Each preset is compiled the first time it is shown, so one that a driver refuses shows its error and
 the others keep working. Leaving a preset logs the frame rate it ran at (`adb logcat -s Nightdrop`).
-On a 2019 SHIELD TV Pro the twenty presets added in 0.2.0 all hold 60 fps.
+On a 2019 SHIELD TV Pro the presets added in 0.2.0 and 0.4.0 all hold 60 fps. A helper called ten
+times is compiled as ten copies: Clockwork's first version took 0.7 s to compile there, and a loop fixed it.
 
 ## Troubleshooting
 

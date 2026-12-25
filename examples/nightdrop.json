@@ -7,5 +7,7 @@
   "sceneMinutes": 5,
   "plateItems": 3,
   "driftSeconds": 150,
-  "cycleMinutes": 6
+  "cycleMinutes": 6,
+  "watch": "",
+  "watchMinutes": 30
 }

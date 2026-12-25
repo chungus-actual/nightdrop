@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Nightdrop. It hears the device's audio output and reads the playing app's media session. Its only
-     network use is the optional feed server named in nightdrop.json (Config.kt): GET requests, nothing
-     it learns is sent anywhere. -->
+     network use is what nightdrop.json names (Config.kt): the optional feed server (GET requests,
+     nothing it learns is sent anywhere) and the optional page to watch, shown in a web view. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -30,6 +30,26 @@
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|uiMode"
             android:exported="true"
             android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- A web page from the home network, full screen (Watch.kt; `watch` in nightdrop.json). A second
+             launcher tile, there only in a build made with -PwatchLabel=<name>. It shows the one
+             configured address and takes nothing from the intent that starts it. -->
+        <activity
+            android:name=".Watch"
+            android:banner="${watchBanner}"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|uiMode"
+            android:enabled="@bool/watch_tile"
+            android:exported="true"
+            android:hardwareAccelerated="true"
+            android:label="@string/watch_label"
+            android:screenOrientation="landscape"
+            android:taskAffinity="${applicationId}.watch">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />

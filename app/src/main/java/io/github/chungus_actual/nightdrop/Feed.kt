@@ -26,7 +26,10 @@ import javax.net.ssl.TrustManagerFactory
 class Feed(private val cfg: Config, private val onData: (Ambient?) -> Unit) {
 
     data class Item(val tier: Int, val kicker: String, val headline: String, val sub: String, val tone: String)
-    data class Ambient(val items: List<Item>, val temp: Int?, val sky: String, val at: Long)
+    /** `note`: an optional short line drawn under the date (the house sends the last bird it heard). */
+    /** `watch`: there is something on that the configured watch page shows; the screensaver shows that page. */
+    data class Ambient(val items: List<Item>, val temp: Int?, val sky: String, val at: Long, val note: String = "",
+                       val watch: Boolean = false)
 
     private val thread = HandlerThread("feed").apply { start() }
     private val bg = Handler(thread.looper)
@@ -98,7 +101,8 @@ class Feed(private val cfg: Config, private val onData: (Ambient?) -> Unit) {
             }.filter { it.headline.isNotBlank() }
             val wx = o.optJSONObject("weather")
             val temp = if (wx != null && wx.has("temp") && !wx.isNull("temp")) wx.optInt("temp") else null
-            return Ambient(items, temp, wx?.let { str(it, "sky") } ?: "", SystemClock.elapsedRealtime())
+            return Ambient(items, temp, wx?.let { str(it, "sky") } ?: "", SystemClock.elapsedRealtime(),
+                           str(o, "note").trim().take(60), o.optBoolean("watch", false))
         }
 
         /** A string field; "" when missing or JSON null (optString would say "null"). */

@@ -22,7 +22,8 @@ gather its answer on the request.
     {"kicker": "Calendar", "headline": "Dinner with the neighbours at 7", "sub": "their place", "tone": "live", "tier": 1},
     {"kicker": "Bins", "headline": "Recycling goes out tonight", "tone": "needs", "tier": 2}
   ],
-  "weather": {"temp": 72, "sky": "Sunny"}
+  "weather": {"temp": 72, "sky": "Sunny"},
+  "note": "♪ Verdin · 2:44 PM · 9 species today"
 }
 ```
 
@@ -36,6 +37,8 @@ gather its answer on the request.
 | `items[].tier` | int | `1` on the first item makes it the larger hero line (default 3) |
 | `weather.temp` | int | shown as `72°` after the date; leave the key out when unknown |
 | `weather.sky` | string | shown after the temperature, lowercased |
+| `note` | string | optional second line under the date, smaller and dimmer; first 60 characters (0.2.1) |
+| `watch` | bool | `true` while there is something on that the configured watch page shows (a print running, say): the screensaver shows that page full screen in place of its visuals, reels and plate until this goes false (0.3.1). Ignored with no `watch` page in `nightdrop.json` |
 
 Unknown fields are ignored, so a server can send more than this.
 

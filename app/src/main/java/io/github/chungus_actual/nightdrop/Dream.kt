@@ -42,13 +42,15 @@ import kotlin.random.Random
  *  - otherwise: the reels, every video in the configured folder (Config.reels), one scene at a time.
  * Over either, the PLATE: the time, the day, the weather and a few headlines from the feed server (Feed),
  * and what is playing. It moves to another corner every few minutes, so an OLED never holds it.
+ * And a third, which takes the whole screen while the feed says `watch`: the configured watch page
+ * (WatchPage; a printer's camera page while a print runs), which is told what is playing instead.
  *
  * Pick it in Settings (Screen saver) or over adb:
  *   settings put secure screensaver_components <package>/io.github.chungus_actual.nightdrop.Dream
  */
 class Dream : DreamService() {
 
-    private enum class Mode { NONE, VIDEO, VISUALS }
+    private enum class Mode { NONE, VIDEO, VISUALS, WATCH }
 
     private val ui = Handler(Looper.getMainLooper())
     private val audio = AudioTap()
@@ -68,6 +70,8 @@ class Dream : DreamService() {
     private lateinit var pops: PopFacts
 
     private var renderer: Renderer? = null
+    private var page: WatchPage? = null           // the watch page, while the feed says something is on
+    private var pageFails = 0
     private var player: MediaPlayer? = null
     private var reels: List<File> = emptyList()
     private var reel = 0
@@ -127,8 +131,11 @@ class Dream : DreamService() {
         reels = findReels()
         reel = if (reels.isEmpty()) 0 else Random.nextInt(reels.size)
         now = NowPlaying(this) { t -> ui.post { onTrack(t) } }.also { it.start() }
-        if (track?.playing != true) swap(if (reels.isNotEmpty()) Mode.VIDEO else Mode.VISUALS)
-        feedClient = Feed(cfg) { a -> ambient = a; drawFeed() }.also { it.start() }
+        // With a watch page configured the feed gets a moment to say whether it is wanted, so a reel
+        // does not flash up ahead of it; the feed's first answer usually lands well inside that.
+        val first = Runnable { if (mode == Mode.NONE && track?.playing != true) swap(if (reels.isNotEmpty()) Mode.VIDEO else Mode.VISUALS) }
+        if (cfg.watch.isNotEmpty() && cfg.feedOn) ui.postDelayed(first, 2500) else first.run()
+        feedClient = Feed(cfg) { a -> ambient = a; drawFeed(); settle() }.also { it.start() }
         ui.post(tick)
         ui.postDelayed(drift, cfg.driftSeconds * 1000L)
     }
@@ -154,6 +161,14 @@ class Dream : DreamService() {
     private fun onTrack(t: NowPlaying.Track?) {
         track = t
         val on = t != null && t.playing && t.title.isNotEmpty()
+        page?.heard(t)
+        if (watching()) {
+            // the watch page has the screen: it names the song itself, and no scene takes over
+            pops.onTrack("", "", false, null, "")
+            ui.removeCallbacks(toVideo)
+            settle()
+            return
+        }
         pops.onTrack(t?.title.orEmpty(), t?.artist.orEmpty(), on, t?.art, t?.album.orEmpty())
         if (on) {
             ui.removeCallbacks(toVideo)
@@ -174,6 +189,25 @@ class Dream : DreamService() {
 
     // ---- the backdrop -------------------------------------------------------------------------
 
+    /**
+     * The feed says there is something on to watch (a print running, say) and a page is configured
+     * for it: the page is the screensaver until the feed says otherwise. A page that will not load
+     * is given up on for this dream, so a dead address never leaves the screen black.
+     */
+    private fun watching() = cfg.watch.isNotEmpty() && ambient?.watch == true && pageFails < PAGE_TRIES
+
+    /** The backdrop that fits what is going on right now. */
+    private fun settle() {
+        if (mode == Mode.NONE && now == null) return             // not dreaming
+        val on = track?.let { it.playing && it.title.isNotEmpty() } == true
+        when {
+            watching() -> swap(Mode.WATCH)
+            mode != Mode.WATCH -> return                           // the track and the scene timer run the rest
+            on -> { song = track!!.title + "\u0000" + track!!.artist; swap(Mode.VISUALS) }
+            else -> swap(if (reels.isNotEmpty()) Mode.VIDEO else Mode.VISUALS)
+        }
+    }
+
     private fun swap(to: Mode) {
         if (to == mode) return
         mode = to
@@ -181,8 +215,17 @@ class Dream : DreamService() {
         curtain.animate().cancel()
         curtain.animate().alpha(1f).setDuration(400).withEndAction {
             clearStage()
-            if (to == Mode.VISUALS) mountVisuals() else mountVideo()
-            curtain.animate().alpha(0f).setDuration(1200).setStartDelay(150).start()
+            // the page is the whole picture: the plate would only sit on top of it
+            plate.visibility = if (to == Mode.WATCH) View.GONE else View.VISIBLE
+            when (to) {
+                Mode.VISUALS -> mountVisuals()
+                Mode.WATCH -> mountWatch()
+                else -> mountVideo()
+            }
+            if (to != Mode.WATCH) {
+                drawPlaying()
+                curtain.animate().alpha(0f).setDuration(1200).setStartDelay(150).start()
+            }
         }.start()
     }
 
@@ -190,7 +233,28 @@ class Dream : DreamService() {
         releasePlayer()
         audio.stop()
         renderer = null
+        page?.let { it.stop(); it.destroy() }
+        page = null
         stage.removeAllViews()
+    }
+
+    /** The watch page, behind the curtain until it has loaded. */
+    private fun mountWatch() {
+        val p = WatchPage(this, cfg, dream = true) { failed ->
+            if (mode != Mode.WATCH) return@WatchPage
+            if (failed) {
+                pageFails++
+                Log.w(AudioTap.TAG, "dream: the watch page did not load ($pageFails of $PAGE_TRIES)")
+                ui.postDelayed({ if (mode == Mode.WATCH) { if (watching()) page?.load() else settle() } }, 8000)
+            } else {
+                pageFails = 0
+                curtain.animate().alpha(0f).setDuration(1200).setStartDelay(600).start()
+            }
+        }
+        page = p
+        stage.addView(p.view, match())
+        p.heard(track)
+        p.load()
     }
 
     private fun mountVisuals() {
@@ -287,9 +351,14 @@ class Dream : DreamService() {
             return emptyList()
         }
         @Suppress("DEPRECATION")
-        val dir = File(Environment.getExternalStorageDirectory(), cfg.reels)
-        return dir.listFiles { f -> f.isFile && f.length() > 0 && f.extension.lowercase() in REEL_TYPES }
-            ?.sortedBy { it.name } ?: emptyList()
+        val shared = Environment.getExternalStorageDirectory()
+        // shared storage first, then any drive plugged into the box
+        val drives = File("/storage").listFiles().orEmpty().filter { it.name != "emulated" && it.name != "self" }
+        for (root in listOf(shared) + drives) {
+            val found = File(root, cfg.reels).listFiles { f -> f.isFile && f.length() > 0 && f.extension.lowercase() in REEL_TYPES }
+            if (!found.isNullOrEmpty()) return found.sortedBy { it.name }
+        }
+        return emptyList()
     }
 
     // ---- the plate ------------------------------------------------------------------------------
@@ -302,7 +371,8 @@ class Dream : DreamService() {
         // a soft dark pool under the words: the reels have bright skies and the visuals have flashes
         plate.background = Pool()
         clock = text(84f, BONE, "sans-serif-thin").apply { includeFontPadding = false }
-        day = text(20f, Color.argb(215, 236, 239, 234), "sans-serif-light")
+        // two lines: the date + weather, then the feed's optional note (text() caps at one)
+        day = text(20f, Color.argb(215, 236, 239, 234), "sans-serif-light").apply { maxLines = 2 }
         feed = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         playing = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -389,10 +459,18 @@ class Dream : DreamService() {
         val a = ambient
         val date = SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(d)
         val wx = if (a?.temp != null) "   ${a.temp}°" + (if (a.sky.isNotEmpty()) " ${a.sky.lowercase()}" else "") else ""
-        val line = date + wx
+        val note = a?.note.orEmpty()
+        val line = date + wx + (if (note.isNotEmpty()) "\n$note" else "")
         if (day.text.toString() != line) {
             day.text = SpannableString(line).apply {
-                if (wx.isNotEmpty()) setSpan(android.text.style.ForegroundColorSpan(TEAL), date.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val end = date.length + wx.length
+                if (wx.isNotEmpty()) setSpan(android.text.style.ForegroundColorSpan(TEAL), date.length, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (note.isNotEmpty()) {
+                    // the feed's note, a step down from the date in the sub-line ink
+                    setSpan(RelativeSizeSpan(0.75f), end + 1, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(android.text.style.ForegroundColorSpan(Color.argb(165, 236, 239, 234)), end + 1, length,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
             }
         }
     }
@@ -464,6 +542,7 @@ class Dream : DreamService() {
 
     companion object {
         const val PAUSE_MS = 20_000L
+        const val PAGE_TRIES = 3
         val REEL_TYPES = setOf("mp4", "mkv", "webm", "mov")
         val ANCHORS = intArrayOf(Gravity.BOTTOM or Gravity.START, Gravity.TOP or Gravity.END,
                                  Gravity.BOTTOM or Gravity.END, Gravity.TOP or Gravity.START)

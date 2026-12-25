@@ -33,6 +33,10 @@ data class Config(
     val driftSeconds: Int = 150,
     /** A track that plays longer than this (a DJ mix) moves to the next preset by itself. */
     val cycleMinutes: Int = 6,
+    /** A web page to show full screen from its own launcher tile (Watch.kt). "" = none. */
+    val watch: String = "",
+    /** How long the watch page holds the screen on after the last key press. 0 = it never does. */
+    val watchMinutes: Int = 30,
     /** [ca] resolved to PEM text; "" = the system's trust store. */
     val caPem: String = "",
 ) {
@@ -76,6 +80,8 @@ data class Config(
                 plateItems = o.optInt("plateItems", d.plateItems).coerceIn(0, 6),
                 driftSeconds = o.optInt("driftSeconds", d.driftSeconds).coerceIn(30, 3600),
                 cycleMinutes = o.optInt("cycleMinutes", d.cycleMinutes).coerceIn(1, 120),
+                watch = o.optString("watch", d.watch).trim().takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: "",
+                watchMinutes = o.optInt("watchMinutes", d.watchMinutes).coerceIn(0, 720),
                 caPem = pem,
             )
         } catch (e: Exception) {

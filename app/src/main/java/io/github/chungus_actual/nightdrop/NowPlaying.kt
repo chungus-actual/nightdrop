@@ -34,6 +34,7 @@ class NowPlaying(private val ctx: Context, private val onChange: (Track?) -> Uni
     private val callback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = push()
         override fun onPlaybackStateChanged(state: PlaybackState?) = push()
+        override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = pick(null)
         override fun onSessionDestroyed() = pick(null)
     }
     private val sessions = MediaSessionManager.OnActiveSessionsChangedListener { pick(it) }
@@ -56,10 +57,14 @@ class NowPlaying(private val ctx: Context, private val onChange: (Track?) -> Uni
         controller = null
     }
 
+    private fun MediaController.isRemote() = playbackInfo?.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE
+
     private fun pick(list: List<MediaController>?) {
         val all = list ?: try { msm.getActiveSessions(component) } catch (_: SecurityException) { emptyList() }
-        // the one that is playing, else the most recent
-        val c = all.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: all.firstOrNull()
+        // the one that is playing here, else the most recent here. A session playing elsewhere (Spotify showing what
+        // a computer is playing) is only kept to hear about it moving to this box
+        val here = all.filterNot { it.isRemote() }
+        val c = here.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: here.firstOrNull() ?: all.firstOrNull()
         if (c?.sessionToken != controller?.sessionToken) {
             controller?.unregisterCallback(callback)
             controller = c
@@ -70,7 +75,7 @@ class NowPlaying(private val ctx: Context, private val onChange: (Track?) -> Uni
 
     private fun push() {
         val c = controller
-        val m = c?.metadata
+        val m = c?.takeUnless { it.isRemote() }?.metadata
         val t = if (m == null) null else Track(
             title = m.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "",
             artist = m.getString(MediaMetadata.METADATA_KEY_ARTIST)
